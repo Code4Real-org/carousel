@@ -3,36 +3,37 @@
     <PasswordReset v-if="showPasswordReset" @close="togglePasswordReset()"></PasswordReset>
     <section>
       <div class="col1">
-        <h1>Carousel</h1>
-        <p>Welcome to the web-based lottery system for school assignments.</p>
-        <br>
+        <div class="login-brand">
+          <img src="../assets/logo.png" class="login-brand__logo" alt="Carousel logo" />
+          <h1 class="login-brand__title">Carousel</h1>
+        </div>
+        <p class="login-brand__lead">Welcome to the web-based lottery system for school assignments.</p>
         <p>This application facilitates assigning class project topics by conducting a fair lottery.</p>
-        <br>
-        <p>Made in open source by <a href="https://code4real.org/" target="_blank">Code4Real</a>.</p>
+        <p class="login-brand__credit">Made in open source by <a href="https://code4real.org/" target="_blank">Code4Real</a>.</p>
       </div>
 
       <div :class="{ 'signup-form': !showLoginForm }" class="col2">
-        <h1>Welcome</h1>
-          <p>Please sign in with your Google account.</p>
-          <br>
-          <p>For teachers: please use your Google account added to the system by the administrator.</p>
-          <br>
-          <p>For students: please use your school Google account.</p>
-          <br>
-          <GoogleLogin :params="params" :renderParams="renderParams" :onSuccess="onSuccess" :onFailure="onFailure">Login</GoogleLogin>
-          <br>
+        <div class="login-card">
+          <h2 class="login-card__title">Welcome</h2>
+          <p class="login-card__subtitle">Please sign in with your Google account.</p>
+
+          <ul class="login-hints">
+            <li><strong>Teachers:</strong> use the Google account added to the system by your administrator.</li>
+            <li><strong>Students:</strong> use your school Google account.</li>
+          </ul>
+
+          <div id="g_id_signin" class="login-google"></div>
+        </div>
       </div>
     </section>
   </div>
 </template>
 
 <script>
-import GoogleLogin from 'vue-google-login'
 import PasswordReset from '@/components/PasswordReset'
 
 export default {
   components: {
-    GoogleLogin,
     PasswordReset
   },
   data() {
@@ -46,6 +47,7 @@ export default {
         eight: 50,
         longtitle: true
       },
+      isAuthenticating: false,
       loginForm: {
         email: '',
         password: ''
@@ -60,12 +62,41 @@ export default {
       showPasswordReset: false
     }
   },
+  mounted() {
+    // Load Google Identity Services script if not already loaded
+    if (!window.google || !window.google.accounts) {
+      const script = document.createElement('script');
+      script.src = "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.defer = true;
+      script.onload = this.initializeGoogleSignIn;
+      document.head.appendChild(script);
+    } else {
+      this.initializeGoogleSignIn();
+    }
+  },
   methods: {
-    onSuccess(googleUser) {
-      console.log(googleUser);
-      this.$store.dispatch('glogin', googleUser);
+    initializeGoogleSignIn() {
+      window.google.accounts.id.initialize({
+        client_id: "921798240468-7ef6ep21omf9pv15m4ilpa07patqjeio.apps.googleusercontent.com",
+        callback: this.handleCredentialResponse
+      });
+      window.google.accounts.id.renderButton(
+        document.getElementById("g_id_signin"),
+        { theme: "outline", size: "large", width: 250 }
+      );
+    },
+    async handleCredentialResponse(googleUser) {
+      this.isAuthenticating = true;
+      try {
+        console.log(googleUser);
+        await this.$store.dispatch('glogin', googleUser);
+      } finally {
+        this.isAuthenticating = false;
+      }
     },
     onFailure(error) {
+      this.isAuthenticating = false;
       console.log("Google sign in failed: " + error)
       this.$alert("Google sign in failed.");
       
